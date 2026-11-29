@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>v5 - Калькулятор</title>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            user-select: none;
+        }
+
+        .calc-container {
+            background-color: #333333;
+            padding: 6px;
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: grid;
+            grid-template-columns: repeat(4, 54px);
+            grid-auto-rows: 44px;
+            gap: 4px;
+        }
+
+        .calc-container.expanded {
+            grid-template-columns: repeat(6, 54px);
+        }
+
+        #display {
+            grid-column: 1 / 5;
+            grid-row: 1;
+            background-color: #1a1a1a;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 13px;
+            padding: 4px;
+            overflow: hidden;
+            word-break: break-all;
+            white-space: pre-line;
+        }
+
+        button {
+            background-color: #4d4d4d;
+            border: none;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        button:active {
+            background-color: #1f1f1f;
+        }
+
+        .extra {
+            display: none;
+        }
+
+        .calc-container.expanded .extra {
+            display: block;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #333333;
+            padding: 12px;
+            border-radius: 4px;
+            position: relative;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .close-btn {
+            background: none;
+            color: red;
+            font-size: 16px;
+            padding: 0 5px;
+        }
+
+        textarea {
+            background-color: #808080;
+            color: black;
+            border: none;
+            resize: none;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            padding: 8px;
+            outline: none;
+        }
+
+        canvas {
+            background-color: #1a1a1a;
+            border: 1px solid #555;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calc-container" id="calc">
+    <div id="display"></div>
+
+    <!-- Дополнительные кнопки (колонки 5 и 6) -->
+    <button class="extra" style="grid-row:1; grid-column:5; color:white;" onclick="clickBtn('(')">(</button>
+    <button class="extra" style="grid-row:1; grid-column:6; color:white;" onclick="clickBtn(')')">)</button>
+    <button class="extra" style="grid-row:2; grid-column:5; color:white;" onclick="clickBtn('!(')">!</button>
+    <button class="extra" style="grid-row:2; grid-column:6; color:white;" onclick="clickBtn('√(')">√</button>
+    <button class="extra" style="grid-row:3; grid-column:5; color:white;" onclick="clickBtn('π')">π</button>
+    <button class="extra" style="grid-row:3; grid-column:6; color:white;" onclick="clickBtn('sin(')">sin</button>
+    <button class="extra" style="grid-row:4; grid-column:5; color:white;" onclick="clickBtn('^')">^</button>
+    <button class="extra" style="grid-row:4; grid-column:6; color:white;" onclick="clickBtn('cos(')">cos</button>
+    <button class="extra" style="grid-row:5; grid-column:5; color:white;" onclick="clickBtn('.')">.</button>
+    <button class="extra" style="grid-row:5; grid-column:6; color:white;" onclick="clickBtn('tg(')">tg</button>
+    <button class="extra" style="grid-row:6; grid-column:5; color:white;" onclick="clickBtn('X')">X</button>
+    <button class="extra" style="grid-row:6; grid-column:6; color:white;" onclick="clickBtn('=')">=</button>
+    <button class="extra" style="grid-row:7; grid-column:5; color:white;" onclick="clickBtn('log(')">log</button>
+    <button class="extra" style="grid-row:7; grid-column:6; color:white;" onclick="clickBtn(',')">,</button>
+
+    <!-- Ряд 2 -->
+    <button style="grid-row:2; grid-column:1 / 3; color:red;" onclick="delChar()">⌫</button>
+    <button style="grid-row:2; grid-column:3; color:red;" onclick="clearDisplay()">C</button>
+    <button style="grid-row:2; grid-column:4; color:red;" onclick="openModal('infoModal')">i</button>
+
+    <!-- Ряд 3 -->
+    <button style="grid-row:3; grid-column:1; color:black;" onclick="clickBtn('7')">7</button>
+    <button style="grid-row:3; grid-column:2; color:black;" onclick="clickBtn('8')">8</button>
+    <button style="grid-row:3; grid-column:3; color:black;" onclick="clickBtn('9')">9</button>
+    <button style="grid-row:3; grid-column:4; color:white;" onclick="clickBtn('/')">/</button>
+
+    <!-- Ряд 4 -->
+    <button style="grid-row:4; grid-column:1; color:black;" onclick="clickBtn('4')">4</button>
+    <button style="grid-row:4; grid-column:2; color:black;" onclick="clickBtn('5')">5</button>
+    <button style="grid-row:4; grid-column:3; color:black;" onclick="clickBtn('6')">6</button>
+    <button style="grid-row:4; grid-column:4; color:white;" onclick="clickBtn('*')">*</button>
+
+    <!-- Ряд 5 -->
+    <button style="grid-row:5; grid-column:1; color:black;" onclick="clickBtn('1')">1</button>
+    <button style="grid-row:5; grid-column:2; color:black;" onclick="clickBtn('2')">2</button>
+    <button style="grid-row:5; grid-column:3; color:black;" onclick="clickBtn('3')">3</button>
+    <button style="grid-row:5; grid-column:4; color:white;" onclick="clickBtn('-')">-</button>
+
+    <!-- Ряд 6 -->
+    <button style="grid-row:6; grid-column:1; color:black;" onclick="clickBtn('0')">0</button>
+    <button style="grid-row:6; grid-column:2; color:white;" onclick="drawGraph()">gr</button>
+    <button style="grid-row:6; grid-column:3; color:white;" onclick="toggleMore()">m</button>
+    <button style="grid-row:6; grid-column:4; color:white;" onclick="clickBtn('+')">+</button>
+
+    <!-- Ряд 7 -->
+    <button style="grid-row:7; grid-column:1 / 3; color:black;" onclick="openHistory()">his</button>
+    <button style="grid-row:7; grid-column:3 / 5; color:orange;" onclick="calculateResult()">=</button>
+</div>
+
+<!-- Окно Истории -->
+<div id="hisModal" class="modal">
+    <div class="modal-content" style="width: 240px; height: 400px;">
+        <div class="modal-header">
+            <span>История</span>
+            <button class="close-btn" onclick="closeModal('hisModal')">✖</button>
+        </div>
+        <textarea id="hisText" readonly style="flex-grow: 1; margin-bottom: 10px;"></textarea>
+        <button style="color: black; padding: 6px;" onclick="clearHistory()">Очистить историю</button>
+    </div>
+</div>
+
+<!-- Окно Справки -->
+<div id="infoModal" class="modal">
+    <div class="modal-content" style="width: 500px; height: 420px;">
+        <div class="modal-header">
+            <span>Справка</span>
+            <button class="close-btn" onclick="closeModal('infoModal')">✖</button>
+        </div>
+        <textarea readonly style="flex-grow: 1;">
+Справка:
+    1. "," и "." это кнопки для разных задач. "." для дробных чисел, а "," для логарифмов
+
+    2. Для логарифмов:
+         log(основание, число)
+
+    3. sin, cos и tg считают углы в градусах (например, sin(30) = 0.5)
+
+Что нового (Автономная Web-версия):
+        Работает полностью без интернета
+        Построение графиков на встроенном Canvas
+        Численный поиск корней уравнений (X)
+        m — для расширения панели
+        gr — для получения графика (при условии наличия X)
+
+Ввод с клавиатуры:
+    Для получения результата — Enter
+    "=" — "="
+    "+" — Shift + "="
+    "-" — "-"
+    "*" — Shift + "8"
+    "/" — "/" или "."
+    "^" — Shift + 6 на англ раскладке
+    "!" — Shift + "1"
+    "√" — Ы/S 
+    "." — "." или "ю"
+    "(", ")" — Shift + 9/0
+    "X" — X/x на англ или Х/х на рус
+    "⌫" — Backspace
+    "C" — Esc / Delete
+        </textarea>
+    </div>
+</div>
+
+<!-- Окно Графика -->
+<div id="graphModal" class="modal">
+    <div class="modal-content" style="width: 600px; height: 500px;">
+        <div class="modal-header">
+            <span id="graphTitle">График</span>
+            <button class="close-btn" onclick="closeModal('graphModal')">✖</button>
+        </div>
+        <canvas id="plotCanvas" width="576" height="445"></canvas>
+    </div>
+</div>
+
+<script>
+    let value = '';
+    const display = document.getElementById('display');
+
+    // Математические функции
+    function my_log(base, num) {
+        return Math.log(num) / Math.log(base);
+    }
+
+    function my_sin(deg) {
+        const rad = deg * Math.PI / 180;
+        const val = Math.sin(rad);
+        return Math.abs(val) < 1e-15 ? 0 : val;
+    }
+
+    function my_cos(deg) {
+        const rad = deg * Math.PI / 180;
+        const val = Math.cos(rad);
+        return Math.abs(val) < 1e-15 ? 0 : val;
+    }
+
+    function my_tan(deg) {
+        if (Math.abs(deg % 180) === 90) return NaN;
+        const rad = deg * Math.PI / 180;
+        return Math.tan(rad);
+    }
+
+    function factorial(n) {
+        if (n < 0 || n !== Math.floor(n)) return NaN;
+        if (n > 170) return Infinity;
+        let res = 1;
+        for (let i = 2; i <= n; i++) res *= i;
+        return res;
+    }
+
+    function sqrt(x) {
+        return Math.sqrt(x);
+    }
+
+    function updateDisplay(text = value) {
+        display.innerText = text;
+    }
+
+    function saveHistory(entry) {
+        try {
+            let his = localStorage.getItem('his_5') || '';
+            his += '============='
+' + entry + ';
+            localStorage.setItem('his_5', his);
+        } catch (e) {}
+    }
+
+    function openHistory() {
+        try {
+            document.getElementById('hisText').value = localStorage.getItem('his_5') || '';
+        } catch (e) {
+            document.getElementById('hisText').value = '';
+        }
+        openModal('hisModal');
+    }
+
+    function clearHistory() {
+        try {
+            localStorage.removeItem('his_5');
+        } catch (e) {}
+        closeModal('hisModal');
+    }
+
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    function toggleMore() {
+        document.getElementById('calc').classList.toggle('expanded');
+    }
+
+    function clickBtn(v) {
+        updateDisplay(value);
+        if (v === '.') {
+            if (value && !'1234567890'.includes(value.slice(-1))) return;
+            for (let i = value.length - 1; i >= 0; i--) {
+                if (value[i] === '.') return;
+                if ('+-*/^()='.includes(value[i])) break;
+            }
+        }
+        if (value && '0123456789'.includes(v) && 'X)'.includes(value.slice(-1))) {
+            value += '*';
+        }
+        if (v === ')' && value && '+-*/^.,'.includes(value.slice(-1))) return;
+        if (v === '=' && (value.match(/=/g) || []).length === 1) return;
+        if (!value && '+*/^.=),'.includes(v)) return;
+
+        const openCount = (value.match(/\(/g) || []).length;
+        const closeCount = (value.match(/\)/g) || []).length;
+        if (v === ')' && openCount <= closeCount) return;
+
+        if ('+-*/^=,'.includes(v) && value && '+-*/^,'.includes(value.slice(-1))) {
+            value = value.slice(0, -1);
+        }
+
+        const funcs = ['√(', '!(', '(', 'X', 'sin(', 'cos(', 'tg(', 'π', 'log('];
+        if (funcs.includes(v) && value && !'+-*/^(=.,'.includes(value.slice(-1))) {
+            value += '*';
+        }
+
+        if (v === '=') {
+            let o = (value.match(/\(/g) || []).length;
+            let c = (value.match(/\)/g) || []).length;
+            while (o > c) {
+                value += ')';
+                c++;
+            }
+        }
+
+        value += v;
+        updateDisplay(value);
+    }
+
+    function delChar() {
+        const tokens = ['√(', '!(', 'sin(', 'cos(', 'tg(', 'log('];
+        for (let t of tokens) {
+            if (value.endsWith(t)) {
+                value = value.slice(0, -t.length);
+                updateDisplay(value);
+                return;
+            }
+        }
+        value = value.slice(0, -1);
+        updateDisplay(value);
+    }
+
+    function clearDisplay() {
+        value = '';
+        updateDisplay(value);
+    }
+
+    function compileFunc(rawExpr) {
+        const jsExpr = rawExpr
+            .replace(/√\(/g, 'sqrt(')
+            .replace(/!\(/g, 'factorial(')
+            .replace(/\^/g, '**')
+            .replace(/π/g, 'Math.PI')
+            .replace(/log\(/g, 'my_log(')
+            .replace(/sin\(/g, 'my_sin(')
+            .replace(/cos\(/g, 'my_cos(')
+            .replace(/tg\(/g, 'my_tan(');
+
+        return new Function('X', 'sqrt', 'factorial', 'my_log', 'my_sin', 'my_cos', 'my_tan', `return (${jsExpr});`);
+    }
+
+    function evalAt(fn, xVal) {
+        return fn(xVal, sqrt, factorial, my_log, my_sin, my_cos, my_tan);
+    }
+
+    function solveEquation(rawVal) {
+        if (!rawVal.includes('X')) {
+            updateDisplay('Х нет');
+            return;
+        }
+        if (rawVal === 'X=X') {
+            updateDisplay('X = X');
+            return;
+        }
+
+        try {
+            const parts = rawVal.split('=');
+            const diffExpr = `(${parts[0]}) - (${parts[1]})`;
+            const fn = compileFunc(diffExpr);
+
+            let roots = [];
+            const minX = -100, maxX = 100, step = 0.05;
+            let prevX = minX;
+            let prevY = evalAt(fn, prevX);
+
+            for (let x = minX + step; x <= maxX; x += step) {
+                const curX = Math.round(x * 1000) / 1000;
+                const curY = evalAt(fn, curX);
+
+                if (isFinite(prevY) && isFinite(curY)) {
+                    if (Math.abs(curY) < 1e-10) {
+                        roots.push(curX);
+                    } else if (prevY * curY < 0) {
+                        // Уточнение корня методом деления отрезка пополам
+                        let a = prevX, b = curX;
+                        let fa = prevY;
+                        for (let iter = 0; iter < 50; iter++) {
+                            const mid = (a + b) / 2;
+                            const fmid = evalAt(fn, mid);
+                            if (Math.abs(fmid) < 1e-12) { a = b = mid; break; }
+                            if (fa * fmid < 0) { b = mid; } else { a = mid; fa = fmid; }
+                        }
+                        const root = (a + b) / 2;
+                        if (Math.abs(evalAt(fn, root)) < 1e-5) {
+                            roots.push(root);
+                        }
+                    }
+                }
+                prevX = curX;
+                prevY = curY;
+            }
+
+            let validRoots = [];
+            for (let r of roots) {
+                let rounded = Math.round(r * 10000) / 10000;
+                if (Object.is(rounded, -0)) rounded = 0;
+                if (rounded === Math.trunc(rounded)) rounded = Math.trunc(rounded);
+                if (!validRoots.some(existing => Math.abs(existing - rounded) < 1e-3)) {
+                    validRoots.push(rounded);
+                }
+            }
+
+            let k = validRoots.join('; ');
+            if (k) {
+                updateDisplay(`X = ${k}`);
+            } else {
+                k = 'not';
+                updateDisplay('X = (?)');
+            }
+            saveHistory(`${value}
+X = ${k}`);
+        } catch (err) {
+            updateDisplay('Ошибка');
+        }
+    }
+
+    function calculateExpr(rawVal) {
+        try {
+            const fn = compileFunc(rawVal);
+            let num = evalAt(fn, 0);
+            if (typeof num !== 'number' || isNaN(num) || !isFinite(num)) throw new Error('Invalid');
+
+            num = Math.round(num * 100) / 100;
+            if (Object.is(num, -0)) num = 0;
+            if (num === Math.trunc(num)) num = Math.trunc(num);
+
+            const formatted = num.toLocaleString('en-US');
+            updateDisplay(`${value} 
+= ${formatted}`);
+            saveHistory(`${value} = ${formatted}`);
+        } catch (err) {
+            updateDisplay('Ошибка');
+        }
+    }
+
+    function calculateResult() {
+        if (!value) return;
+        if (value === '67') {
+            window.open('https://www.youtube.com/watch?v=dQw4w9WgXcQ&pp=ygUO0YDQuNC60YDQvtC70Ls%3D', '_blank');
+        }
+        if ('+-/*^'.includes(value.slice(-1))) value = value.slice(0, -1);
+        if (value.slice(-1) === '=') value = value.slice(0, -1);
+
+        let o = (value.match(/\(/g) || []).length;
+        let c = (value.match(/\)/g) || []).length;
+        while (o > c) {
+            value += ')';
+            c++;
+        }
+
+        if (value.includes('=')) {
+            solveEquation(value);
+        } else {
+            calculateExpr(value);
+        }
+    }
+
+    function drawGraph() {
+        if (!value.includes('X')) {
+            updateDisplay('Нужен X');
+            return;
+        }
+        if ('+-/*^'.includes(value.slice(-1))) value = value.slice(0, -1);
+        if (value.slice(-1) === '=') value = value.slice(0, -1);
+
+        let o = (value.match(/\(/g) || []).length;
+        let c = (value.match(/\)/g) || []).length;
+        while (o > c) {
+            value += ')';
+            c++;
+        }
+
+        let exprStr = value;
+        if (exprStr.includes('=')) {
+            const parts = exprStr.split('=');
+            exprStr = `(${parts[0]}) - (${parts[1]})`;
+        }
+
+        try {
+            const fn = compileFunc(exprStr);
+            const canvas = document.getElementById('plotCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            const xMin = -20, xMax = 20;
+            const yMin = -15, yMax = 15;
+
+            const toPxX = x => ((x - xMin) / (xMax - xMin)) * W;
+            const toPxY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+
+            // Фон
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, W, H);
+
+            // Сетка
+            ctx.strokeStyle = '#3a3a3a';
+            ctx.lineWidth = 0.8;
+            ctx.setLineDash([4, 4]);
+            ctx.font = '10px Consolas, monospace';
+            ctx.fillStyle = '#cccccc';
+
+            for (let gx = Math.ceil(xMin); gx <= xMax; gx += 2) {
+                const px = toPxX(gx);
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, H);
+                ctx.stroke();
+                if (gx !== 0) ctx.fillText(gx, px + 2, toPxY(0) + 12);
+            }
+
+            for (let gy = Math.ceil(yMin); gy <= yMax; gy += 2) {
+                const py = toPxY(gy);
+                ctx.beginPath();
+                ctx.moveTo(0, py);
+                ctx.lineTo(W, py);
+                ctx.stroke();
+                if (gy !== 0) ctx.fillText(gy, toPxX(0) + 4, py - 2);
+            }
+
+            // Оси X и Y
+            ctx.setLineDash([]);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 1.2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, toPxY(0));
+            ctx.lineTo(W, toPxY(0));
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(toPxX(0), 0);
+            ctx.lineTo(toPxX(0), H);
+            ctx.stroke();
+
+            // График функции
+            ctx.strokeStyle = 'orange';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            let drawing = false;
+            const steps = 1000;
+            for (let i = 0; i <= steps; i++) {
+                const x = xMin + (i / steps) * (xMax - xMin);
+                const y = evalAt(fn, x);
+
+                if (typeof y === 'number' && isFinite(y) && Math.abs(y) < 100) {
+                    const px = toPxX(x);
+                    const py = toPxY(y);
+                    if (!drawing) {
+                        ctx.moveTo(px, py);
+                        drawing = true;
+                    } else {
+                        ctx.lineTo(px, py);
+                    }
+                } else {
+                    drawing = false;
+                }
+            }
+            ctx.stroke();
+
+            document.getElementById('graphTitle').innerText = `График: ${value}`;
+            openModal('graphModal');
+        } catch (err) {
+            updateDisplay('Ошибка графика');
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.modal[style*="flex"]')) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+            }
+            return;
+        }
+
+        const char = e.key;
+        if ('0123456789+-*/^().='.includes(char)) {
+            e.preventDefault();
+            clickBtn(char);
+        } else if (char === ',' || char === 'ю' || char === 'Ю') {
+            e.preventDefault();
+            clickBtn('.');
+        } else if ('xXхХ'.includes(char)) {
+            e.preventDefault();
+            clickBtn('X');
+        } else if (char === '!') {
+            e.preventDefault();
+            clickBtn('!(');
+        } else if ('sSыЫ'.includes(char)) {
+            e.preventDefault();
+            clickBtn('√(');
+        } else if (char === 'Enter') {
+            e.preventDefault();
+            calculateResult();
+        } else if (char === 'Backspace') {
+            e.preventDefault();
+            delChar();
+        } else if (char === 'Escape' || char === 'Delete') {
+            e.preventDefault();
+            clearDisplay();
+        }
+    });
+</script>
+</body>
+</html>
